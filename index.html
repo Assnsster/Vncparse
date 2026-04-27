@@ -2,164 +2,293 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VNC Parser Pro</title>
 
 <style>
-    body {
-        font-family: 'Segoe UI', sans-serif;
-        background: #0f172a;
-        color: #e2e8f0;
-        padding: 20px;
-    }
+:root{
+    --bg:#0f172a;
+    --card:#020617;
+    --border:#334155;
+    --accent:#22c55e;
+    --text:#e2e8f0;
+    --muted:#94a3b8;
+}
 
-    h2 {
-        margin-bottom: 10px;
-    }
+body{
+    margin:0;
+    font-family:'Segoe UI',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+}
 
-    textarea {
-        width: 100%;
-        height: 180px;
-        background: #020617;
-        color: #22c55e;
-        border: 1px solid #334155;
-        padding: 10px;
-        border-radius: 8px;
-        resize: vertical;
-    }
+.container{
+    max-width:1000px;
+    margin:auto;
+    padding:15px;
+}
 
-    #output {
-        margin-top: 15px;
-    }
+h1{
+    font-size:22px;
+    margin-bottom:10px;
+}
 
-    .card {
-        background: #020617;
-        border: 1px solid #334155;
-        border-left: 4px solid #22c55e;
-        padding: 12px;
-        border-radius: 8px;
-        margin-bottom: 12px;
-        transition: 0.2s;
-    }
+.topbar{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:10px;
+}
 
-    .card:hover {
-        background: #020617;
-        transform: translateY(-2px);
-        border-left-color: #38bdf8;
-    }
+textarea{
+    width:100%;
+    height:140px;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:10px;
+    color:#22c55e;
+    font-size:13px;
+}
 
-    .label {
-        color: #94a3b8;
-        font-size: 13px;
-    }
+button{
+    padding:8px 12px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
 
-    .value {
-        font-weight: bold;
-        color: #e2e8f0;
-        margin-bottom: 6px;
-    }
+.btn-green{background:var(--accent);}
+.btn-blue{background:#38bdf8;}
+.btn-red{background:#ef4444;}
 
-    button {
-        margin-top: 10px;
-        padding: 8px 12px;
-        background: #22c55e;
-        border: none;
-        border-radius: 6px;
-        cursor: pointer;
-        font-weight: bold;
-    }
+.stats{
+    margin:10px 0;
+    font-size:13px;
+    color:var(--muted);
+}
 
-    button:hover {
-        background: #16a34a;
-    }
+.grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px,1fr));
+    gap:10px;
+}
 
-    input[type="file"] {
-        margin-bottom: 10px;
-    }
+.card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-left:4px solid var(--accent);
+    border-radius:10px;
+    padding:12px;
+    transition:0.2s;
+}
+
+.card:hover{
+    transform:translateY(-2px);
+    border-left-color:#38bdf8;
+}
+
+.label{
+    font-size:12px;
+    color:var(--muted);
+}
+
+.value{
+    font-weight:bold;
+    margin-bottom:6px;
+    word-break:break-all;
+}
+
+.value button{
+    margin-left:8px;
+    padding:3px 6px;
+    font-size:11px;
+    background:#38bdf8;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.value button:hover{
+    background:#0ea5e9;
+}
+
+.search{
+    width:100%;
+    padding:8px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    background:var(--card);
+    color:white;
+}
+
+@media(max-width:600px){
+    textarea{height:120px;}
+    h1{font-size:18px;}
+}
 </style>
 </head>
 
 <body>
 
-<h2>🚀 VNC Parser Pro</h2>
+<div class="container">
 
-<input type="file" id="fileInput">
-<textarea id="input" placeholder="Paste your data here..."></textarea>
+<h1>🚀 VNC Parser Pro</h1>
 
-<button onclick="copyAll()">📋 Copy All</button>
+<div class="topbar">
+    <input type="file" id="fileInput">
+    <button class="btn-green" onclick="copyAll()">Copy All</button>
+    <button class="btn-blue" onclick="downloadTxt()">Export</button>
+    <button class="btn-red" onclick="clearAll()">Clear</button>
+</div>
 
-<div id="output"></div>
+<input class="search" id="search" placeholder="🔍 Search IP / Name...">
+
+<textarea id="input" placeholder="Paste data here..."></textarea>
+
+<div class="stats" id="stats"></div>
+
+<div class="grid" id="output"></div>
+
+</div>
 
 <script>
 const input = document.getElementById("input");
 const output = document.getElementById("output");
 const fileInput = document.getElementById("fileInput");
+const stats = document.getElementById("stats");
+const search = document.getElementById("search");
 
-function parseText(text) {
+let parsedData = [];
+
+function parseText(text){
     let lines = text.split("\n");
-    let html = "";
+    parsedData = [];
 
-    lines.forEach(line => {
+    lines.forEach(line=>{
         line = line.trim();
-        if (!line) return;
+        if(!line) return;
 
         let match = line.match(/^(.+?):(\d+)-(.+?)-(\[.+\])$/);
 
-        if (match) {
-            let ip = match[1];
-            let port = match[2];
-            let pass = match[3];
-            let name = match[4];
-
-            html += `
-            <div class="card">
-                <div class="label">Name</div>
-                <div class="value">${name}</div>
-
-                <div class="label">Address</div>
-                <div class="value">${ip}:${port}</div>
-
-                <div class="label">Password</div>
-                <div class="value">${pass}</div>
-            </div>
-            `;
+        if(match){
+            parsedData.push({
+                ip: match[1],
+                port: match[2],
+                pass: match[3],
+                name: match[4]
+            });
         }
     });
 
-    output.innerHTML = html;
+    render();
 }
 
-// realtime
-input.addEventListener("input", () => {
+function render(){
+    let keyword = search.value.toLowerCase();
+    let html = "";
+    let count = 0;
+
+    parsedData.forEach(item=>{
+        let fullText = (item.ip + item.name).toLowerCase();
+        if(keyword && !fullText.includes(keyword)) return;
+
+        count++;
+
+        html += `
+        <div class="card">
+
+            <div class="label">Name</div>
+            <div class="value">${item.name}</div>
+
+            <div class="label">Address</div>
+            <div class="value">
+                ${item.ip}:${item.port}
+                <button onclick="copyText('${item.ip}:${item.port}')">Copy</button>
+            </div>
+
+            <div class="label">Password</div>
+            <div class="value">
+                ${item.pass}
+                <button onclick="copyText('${item.pass}')">Copy</button>
+            </div>
+
+        </div>
+        `;
+    });
+
+    output.innerHTML = html;
+    stats.innerText = `Total: ${parsedData.length} | Showing: ${count}`;
+}
+
+// realtime input
+input.addEventListener("input", ()=>{
     parseText(input.value);
 });
 
+// search
+search.addEventListener("input", render);
+
 // file upload
-fileInput.addEventListener("change", function() {
+fileInput.addEventListener("change", function(){
     let file = this.files[0];
-    if (!file) return;
+    if(!file) return;
 
     let reader = new FileReader();
-    reader.onload = function(e) {
+    reader.onload = function(e){
         input.value = e.target.result;
         parseText(input.value);
     };
     reader.readAsText(file);
 });
 
+// copy single
+function copyText(text){
+    navigator.clipboard.writeText(text);
+}
+
 // copy all
-function copyAll() {
+function copyAll(){
     let text = "";
-    document.querySelectorAll(".card").forEach(card => {
-        let values = card.querySelectorAll(".value");
-        text += `Name: ${values[0].innerText}
-Address: ${values[1].innerText}
-Password: ${values[2].innerText}
+
+    parsedData.forEach(item=>{
+        text += `Name: ${item.name}
+Address: ${item.ip}:${item.port}
+Password: ${item.pass}
 
 `;
     });
 
     navigator.clipboard.writeText(text);
-    alert("Copied!");
+    alert("Copied all!");
+}
+
+// export txt
+function downloadTxt(){
+    let text = "";
+
+    parsedData.forEach(item=>{
+        text += `Name: ${item.name}
+Address: ${item.ip}:${item.port}
+Password: ${item.pass}
+
+`;
+    });
+
+    let blob = new Blob([text], {type: "text/plain"});
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "output.txt";
+    a.click();
+}
+
+// clear
+function clearAll(){
+    input.value = "";
+    output.innerHTML = "";
+    stats.innerText = "";
+    parsedData = [];
 }
 </script>
 
