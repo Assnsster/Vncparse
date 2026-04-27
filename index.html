@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VNC Parser Pro</title>
+
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 20px;
+    }
+
+    h2 {
+        margin-bottom: 10px;
+    }
+
+    textarea {
+        width: 100%;
+        height: 180px;
+        background: #020617;
+        color: #22c55e;
+        border: 1px solid #334155;
+        padding: 10px;
+        border-radius: 8px;
+        resize: vertical;
+    }
+
+    #output {
+        margin-top: 15px;
+    }
+
+    .card {
+        background: #020617;
+        border: 1px solid #334155;
+        border-left: 4px solid #22c55e;
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        transition: 0.2s;
+    }
+
+    .card:hover {
+        background: #020617;
+        transform: translateY(-2px);
+        border-left-color: #38bdf8;
+    }
+
+    .label {
+        color: #94a3b8;
+        font-size: 13px;
+    }
+
+    .value {
+        font-weight: bold;
+        color: #e2e8f0;
+        margin-bottom: 6px;
+    }
+
+    button {
+        margin-top: 10px;
+        padding: 8px 12px;
+        background: #22c55e;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    button:hover {
+        background: #16a34a;
+    }
+
+    input[type="file"] {
+        margin-bottom: 10px;
+    }
+</style>
+</head>
+
+<body>
+
+<h2>🚀 VNC Parser Pro</h2>
+
+<input type="file" id="fileInput">
+<textarea id="input" placeholder="Paste your data here..."></textarea>
+
+<button onclick="copyAll()">📋 Copy All</button>
+
+<div id="output"></div>
+
+<script>
+const input = document.getElementById("input");
+const output = document.getElementById("output");
+const fileInput = document.getElementById("fileInput");
+
+function parseText(text) {
+    let lines = text.split("\n");
+    let html = "";
+
+    lines.forEach(line => {
+        line = line.trim();
+        if (!line) return;
+
+        let match = line.match(/^(.+?):(\d+)-(.+?)-(\[.+\])$/);
+
+        if (match) {
+            let ip = match[1];
+            let port = match[2];
+            let pass = match[3];
+            let name = match[4];
+
+            html += `
+            <div class="card">
+                <div class="label">Name</div>
+                <div class="value">${name}</div>
+
+                <div class="label">Address</div>
+                <div class="value">${ip}:${port}</div>
+
+                <div class="label">Password</div>
+                <div class="value">${pass}</div>
+            </div>
+            `;
+        }
+    });
+
+    output.innerHTML = html;
+}
+
+// realtime
+input.addEventListener("input", () => {
+    parseText(input.value);
+});
+
+// file upload
+fileInput.addEventListener("change", function() {
+    let file = this.files[0];
+    if (!file) return;
+
+    let reader = new FileReader();
+    reader.onload = function(e) {
+        input.value = e.target.result;
+        parseText(input.value);
+    };
+    reader.readAsText(file);
+});
+
+// copy all
+function copyAll() {
+    let text = "";
+    document.querySelectorAll(".card").forEach(card => {
+        let values = card.querySelectorAll(".value");
+        text += `Name: ${values[0].innerText}
+Address: ${values[1].innerText}
+Password: ${values[2].innerText}
+
+`;
+    });
+
+    navigator.clipboard.writeText(text);
+    alert("Copied!");
+}
+</script>
+
+</body>
+</html>
